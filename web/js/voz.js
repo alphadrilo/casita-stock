@@ -9,14 +9,20 @@ window.Voz = (() => {
   const DEF = { nombre: "", voz: "", idioma: "es-US", hablar: true, continuo: true, modo: "voz", personaje: "", memoria: true, proponerRecuerdos: true }; // personaje: "mujer" | "hombre" ("" = según la voz) // modo: "voz" (manos libres) | "texto" (chat completo)
   let rec = null, escuchando = false, hablando = false, turnoHabla = 0;
 
-  function cfg() { try { return { ...DEF, ...(JSON.parse(localStorage.getItem(KEY) || "{}")) }; } catch (e) { return { ...DEF }; } }
+  const enIngles = () => !!(window.I18N && I18N.esEn());
+  // En inglés se escucha y se habla en inglés (idiomaEn y vozEn se guardan aparte para no perder lo elegido en español)
+  function cfg() { let c; try { c = { ...DEF, ...(JSON.parse(localStorage.getItem(KEY) || "{}")) }; } catch (e) { c = { ...DEF }; }
+    return enIngles() ? { ...c, idioma: c.idiomaEn || "en-US", voz: c.vozEn || "" } : c; }
+  function cfgGuardada() { try { return { ...DEF, ...(JSON.parse(localStorage.getItem(KEY) || "{}")) }; } catch (e) { return { ...DEF }; } }
   function guardar(cambios) {
     const antes = personaje();
-    let c = { ...cfg(), ...cambios };
+    if (enIngles()) { cambios = { ...cambios }; if ("idioma" in cambios) { cambios.idiomaEn = cambios.idioma; delete cambios.idioma; } if ("voz" in cambios) { cambios.vozEn = cambios.voz; delete cambios.voz; } }
+    let c = { ...cfgGuardada(), ...cambios };
     // Elegir una voz cambia el personaje si se sabe si es de mujer o de hombre
-    if (cambios.voz !== undefined && !cambios.personaje) { const g = generoNombre(cambios.voz); if (g) c.personaje = g; }
+    const vozDe = (x) => (enIngles() ? x.vozEn : x.voz);
+    if (vozDe(cambios) !== undefined && !cambios.personaje) { const g = generoNombre(vozDe(cambios)); if (g) c.personaje = g; }
     // Elegir el personaje busca una voz de ese tipo, si la voz actual no lo es
-    if (cambios.personaje && generoNombre(c.voz) !== cambios.personaje) { const v = vocesDe(cambios.personaje)[0]; c.voz = v ? v.name : ""; }
+    if (cambios.personaje && generoNombre(vozDe(c) || "") !== cambios.personaje) { const v = vocesDe(cambios.personaje)[0]; c[enIngles() ? "vozEn" : "voz"] = v ? v.name : ""; }
     try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {}
     if (personaje() !== antes) avisar("cs-personaje", personaje());
     return c;
@@ -25,8 +31,8 @@ window.Voz = (() => {
 
   /* Voces en español de iPhone, Mac, Android y Windows. El sistema no dice si una voz es de mujer o de hombre,
      así que se reconoce por su nombre. "" = no se sabe. */
-  const MUJER = /\b(paulina|m[oó]nica|marisol|ang[eé]lica|isabela|francisca|soledad|helena|laura|luc[ií]a|sabina|esperanza|elvira|dalia|paloma|camila|elena|ximena|valentina|catalina|carmen|flo|sandy|shelley|grandma|abuela|female|mujer)\b/i;
-  const HOMBRE = /\b(jorge|juan|diego|carlos|eddy|reed|rocko|grandpa|abuelo|[aá]lvaro|pablo|enrique|jaime|ra[uú]l|alonso|gonzalo|tom[aá]s|jorge|male|hombre)\b/i;
+  const MUJER = /\b(paulina|m[oó]nica|marisol|ang[eé]lica|isabela|francisca|soledad|helena|laura|luc[ií]a|sabina|esperanza|elvira|dalia|paloma|camila|elena|ximena|valentina|catalina|carmen|flo|sandy|shelley|grandma|abuela|female|mujer|samantha|ava|allison|susan|victoria|karen|moira|tessa|fiona|zoe|serena|kate|nicky)\b/i;
+  const HOMBRE = /\b(jorge|juan|diego|carlos|eddy|reed|rocko|grandpa|abuelo|[aá]lvaro|pablo|enrique|jaime|ra[uú]l|alonso|gonzalo|tom[aá]s|jorge|male|hombre|alex|daniel|fred|aaron|arthur|evan|nathan|oliver|rishi|gordon|lee)\b/i;
   function generoVoz(nombre) { const n = String(nombre || ""); return MUJER.test(n) ? "mujer" : HOMBRE.test(n) ? "hombre" : ""; }
   function personaje() { const c = cfg(); return c.personaje === "hombre" || c.personaje === "mujer" ? c.personaje : generoVoz(c.voz) || "mujer"; }
   const IMG = { mujer: "img/lilu-mujer.gif", hombre: "img/lilu-hombre.gif" };
@@ -37,7 +43,7 @@ window.Voz = (() => {
   async function cargarVocesNat() {
     if (!TTS) return;
     try {
-      const r = await TTS.voces();
+      const r = await TTS.voces({ prefijo: enIngles() ? "en" : "es" });
       vocesNat = (r.voces || []).map((v) => ({ name: v.nombre, lang: String(v.idioma || "").replace("_", "-"), voiceURI: v.id, genero: v.genero || "", calidadNat: v.calidad || 1, localService: true }));
       oyentesVoces.forEach((fn) => { try { fn(); } catch (e) {} });
     } catch (e) { vocesNat = null; }
@@ -55,7 +61,7 @@ window.Voz = (() => {
     if (!ttsSoportado) return [];
     const base = TTS ? (vocesNat || []) : speechSynthesis.getVoices();
     const unicas = new Map();
-    for (const v of base.filter((v) => /^es/i.test(v.lang))) {
+    for (const v of base.filter((v) => (enIngles() ? /^en/i : /^es/i).test(v.lang))) {
       const k = v.name.trim().toLowerCase() + "|" + v.lang.toLowerCase();
       if (!unicas.has(k) || calidad(v) > calidad(unicas.get(k))) unicas.set(k, v);
     }
@@ -85,9 +91,10 @@ window.Voz = (() => {
   }
   // Si el personaje es de hombre pero el teléfono solo tiene voces de mujer, se usa una voz más grave
   const tono = () => { const v = vozElegida(); return personaje() === "hombre" && v && generoDe(v) === "mujer" ? 0.7 : 1; };
-  const limpiar = (t) => String(t || "").replace(/[*_#`>\[\](){}]/g, "").replace(/\$(\d)/g, "$1 dólares ").replace(/\s+/g, " ").trim();
+  const limpiar = (t) => String(t || "").replace(/[*_#`>\[\](){}]/g, "").replace(/\$(\d[\d.,]*)/g, (_, n) => n + (enIngles() ? " dollars " : " dólares ")).replace(/\s+/g, " ").trim();
 
   function hablar(texto, forzar) {
+    if (enIngles() && texto) texto = I18N.tr(texto);   // frases fijas de la app (las de la IA ya llegan en inglés)
     if (TTS) return hablarNativo(texto, forzar);
     return new Promise((ok) => {
       if (!ttsSoportado || (!forzar && !cfg().hablar) || !texto) return ok();

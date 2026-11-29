@@ -576,6 +576,8 @@
     async function sample(input, opts = {}) {
       const tier = opts.modelTier || "default";
       const msgs = mensajes(input);
+      // 2.8: en inglés, cada llamada a la IA pide que lo que lea la persona venga en inglés
+      if (window.I18N && I18N.esEn() && msgs[0] && msgs[0].role === "user") msgs[0].content = [...msgs[0].content, { type: "text", text: I18N.paraIA().trim() }];
       const imgs = opts.images ? [].concat(opts.images instanceof FileList ? [...opts.images] : opts.images) : [];
       // opts.files: fotos y PDF en orden (facturas de varias páginas). Los PDF van como "document".
       const archivos = opts.files ? [].concat(opts.files) : [];
@@ -689,12 +691,15 @@
     return `<div class="sheet-wrap" id="a-scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="a-t">
       <div class="grab" aria-hidden="true"></div>
       <div class="top"><h2 id="a-t">Ajustes</h2><button class="x" id="a-x" aria-label="Cerrar">${ico("close")}</button></div>
+      <section class="card"><span class="aitag g">${ico("globe")}Idioma</span>
+        <div class="seg-idioma no-tr" role="radiogroup" aria-label="Idioma / Language">${[["es", "Español"], ["en", "English"]].map(([v, l]) => `<button role="radio" aria-checked="${I18N.lang === v}" data-lang="${v}">${l}</button>`).join("")}</div>
+        <p class="hint" style="margin:0">Solo cambia en este teléfono. Las pantallas, los avisos y ${esc(c.nombre || "tu asistente")} usan este idioma; los nombres de tus productos quedan como los escribiste.</p></section>
       <section class="card ai"><span class="aitag">${ico("mic")}Tu asistente</span>
         <div class="field"><label for="a-an">Nombre</label><input type="text" id="a-an" maxlength="20" value="${esc(c.nombre)}"></div>
         <div class="field"><span class="lbl" id="a-pl">Personaje y tipo de voz</span>
           <div class="av-opc" role="radiogroup" aria-labelledby="a-pl">${[["mujer", "Mujer"], ["hombre", "Hombre"]].map(([g, l]) => `<button type="button" role="radio" data-apj="${g}" aria-checked="${Voz.personaje() === g}"><img class="av-img" src="${Voz.imagen(g)}" alt="" width="420" height="415">${l}</button>`).join("")}</div></div>
         <div class="field"><label for="a-av">Voz</label><select id="a-av">${opcionesVoz(c.voz)}</select><div id="a-vaviso">${avisoVoces()}</div><button class="linkbtn ai" id="a-try">Escuchar cómo suena</button></div>
-        <div class="field"><label for="a-id">Idioma para escucharte</label><select id="a-id">${[["es-US", "Español (Estados Unidos)"], ["es-MX", "Español (México)"], ["es-CO", "Español (Colombia)"], ["es-ES", "Español (España)"]].map(([v, l]) => `<option value="${v}" ${v === c.idioma ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+        <div class="field"><label for="a-id">Idioma para escucharte</label><select id="a-id">${(I18N.esEn() ? [["en-US", "English (United States)"], ["en-GB", "English (United Kingdom)"]] : [["es-US", "Español (Estados Unidos)"], ["es-MX", "Español (México)"], ["es-CO", "Español (Colombia)"], ["es-ES", "Español (España)"]]).map(([v, l]) => `<option value="${v}" ${v === c.idioma ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div class="field"><span class="lbl">¿Cómo te atiende ${esc(c.nombre || "tu asistente")}?</span>
           <div class="ml-opc" role="radiogroup">
             <label class="${c.modo !== "texto" ? "on" : ""}" data-amod="voz" role="radio" aria-checked="${c.modo !== "texto"}" tabindex="0"><span class="r"></span><span><b>Solo voz (manos libres)</b><span class="h">Habla y te responde en voz alta. En pantalla ves solo lo que entendió y lo que va a guardar.</span></span></label>
@@ -713,7 +718,7 @@
       ${!instalada ? `<section class="card"><span class="aitag g">${ico("plus")}Instalar en el teléfono</span><p class="lead" style="margin:0">En iPhone: abre esta página en Safari, toca Compartir y luego “Añadir a pantalla de inicio”.</p></section>` : ""}
       <section class="card"><span class="aitag g">${ico("mic")}Llamarlo con Siri</span><p class="lead" style="margin:0">${nativo ? `En la app Atajos crea un atajo con la acción <b>Abrir app → Casita Stock</b> y ponle de nombre <b>${esc(c.nombre || "tu asistente")}</b>. Así dices “Oye Siri, ${esc(c.nombre || "tu asistente")}”, se abre la app y tocas el micrófono.` : `En la app Atajos crea un atajo que abra <b>${esc(origen)}/?hablar=1</b> y ponle de nombre <b>${esc(c.nombre || "tu asistente")}</b>. Así puedes decir “Oye Siri, ${esc(c.nombre || "tu asistente")}” y se abre listo para escucharte.`}</p></section>
       ${!demo ? `<section class="card"><span class="hint">Entraste como ${esc(session.user.email || "")}</span><button class="btn sm danger" id="a-out">Cerrar sesión</button></section>` : ""}
-      <p class="hint" style="text-align:center;margin:0">Casita Stock 2.6${nativo ? " · app de iPhone" : ""}</p>
+      <p class="hint" style="text-align:center;margin:0">Casita Stock 2.8${nativo ? " · app de iPhone" : ""}</p>
     </div></div>`;
   }
   const esAdmin = () => !!hogar && hogar.rol === "dueño";
@@ -822,6 +827,7 @@
   async function abrirAjustes() {
     const host = $("#ajustes"); host.innerHTML = ajustesHTML(); document.body.classList.add("noscroll");
     const cerrar = () => { host.innerHTML = ""; if (!document.querySelector(".sheet-wrap")) document.body.classList.remove("noscroll"); };
+    document.querySelectorAll("[data-lang]").forEach((b) => (b.onclick = () => { if (b.dataset.lang !== I18N.lang) I18N.poner(b.dataset.lang); }));
     $("#a-x").onclick = cerrar; $("#a-scrim").onclick = (e) => { if (e.target.id === "a-scrim") cerrar(); };
     const pintarVoces = () => { const s = $("#a-av"); if (s) s.innerHTML = opcionesVoz(Voz.cfg().voz); const a = $("#a-vaviso"); if (a) a.innerHTML = avisoVoces(); };
     Voz.alCargarVoces(pintarVoces);

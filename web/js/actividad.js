@@ -159,10 +159,10 @@ const Actividad = (() => {
     if (r.tipo === "eliminar") return `${q} ${yo ? "borraste" : "borró"} ${nom} del inventario`;
     return `${q} hizo un cambio`;
   }
-  const hora = (t) => new Date(t).toLocaleTimeString("es-US", { hour: "numeric", minute: "2-digit" });
+  const hora = (t) => new Date(t).toLocaleTimeString(I18N.locale(), { hour: "numeric", minute: "2-digit" });
   function diaDe(t) { const d = new Date(t), h = new Date(), a = new Date(); a.setDate(h.getDate() - 1);
-    return d.toDateString() === h.toDateString() ? "Hoy" : d.toDateString() === a.toDateString() ? "Ayer" : d.toLocaleDateString("es-US", { weekday: "long", day: "numeric", month: "long" }); }
-  const hace = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "hace un momento" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `el ${new Date(t).toLocaleDateString("es-US", { day: "numeric", month: "short" })}`; };
+    return d.toDateString() === h.toDateString() ? "Hoy" : d.toDateString() === a.toDateString() ? "Ayer" : d.toLocaleDateString(I18N.locale(), { weekday: "long", day: "numeric", month: "long" }); }
+  const hace = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "hace un momento" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `el ${new Date(t).toLocaleDateString(I18N.locale(), { day: "numeric", month: "short" })}`; };
 
   /* ---------- Pantalla "Actividad familiar" ---------- */
   let filtro = "todo", abierta = null;
@@ -174,7 +174,7 @@ const Actividad = (() => {
       <span class="fam-tx"><span>${esc(frase(r))}</span><small>${hora(cuando(r))}${r.pendiente && !navigator.onLine ? " · sin subir" : ""}</small></span>
       ${nl ? `<span class="fam-dot" aria-label="Nueva"></span>` : ""}</button>
       ${ab && r.tipo === "compra" ? `<ul class="fam-items">${(d.items || []).map((x) => `<li><span>${esc(x.nombre)}</span><b>${esc(cant(x.texto))}</b></li>`).join("")}</ul>
-        <p class="hint" style="margin:4px 0 0 54px">${d.fecha ? "Compra del " + esc(new Date(d.fecha + "T12:00").toLocaleDateString("es-US", { day: "numeric", month: "long" })) : ""}${d.total ? " · " + money(d.total) : ""}</p>` : ""}</li>`;
+        <p class="hint" style="margin:4px 0 0 54px">${d.fecha ? "Compra del " + esc(new Date(d.fecha + "T12:00").toLocaleDateString(I18N.locale(), { day: "numeric", month: "long" })) : ""}${d.total ? " · " + money(d.total) : ""}</p>` : ""}</li>`;
   }
   function htmlLista() {
     const fs = filas.filter((r) => filtro === "todo" || (filtro === "compras" ? r.tipo === "compra" : r.tipo !== "compra"));
@@ -231,7 +231,7 @@ const Actividad = (() => {
   /* ---------- Para Lilu: solo actividad de la casa, nunca recuerdos privados ---------- */
   function paraIA(dias = 7) {
     const lim = Date.now() - dias * 86400000;
-    return filas.filter((r) => cuando(r) >= lim).slice(0, 40).map((r) => ({ quien: mio(r) ? "la persona que pregunta" : autor(r), que: r.tipo, cuando: new Date(cuando(r)).toLocaleString("es-US", { weekday: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
+    return filas.filter((r) => cuando(r) >= lim).slice(0, 40).map((r) => ({ quien: mio(r) ? "la persona que pregunta" : autor(r), que: r.tipo, cuando: new Date(cuando(r)).toLocaleString(I18N.locale(), { weekday: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
       ...(r.tipo === "compra" ? { productos: (r.data.items || []).map((x) => `${x.nombre}${x.texto ? " (" + x.texto + ")" : ""}`), tienda: r.data.tienda || undefined } : { producto: r.data.producto && r.data.producto.nombre, detalle: r.data.texto || (r.data.de ? `${r.data.de} → ${r.data.a}` : undefined) }) }));
   }
   /* Respuesta sin IA: "¿quién compró leche?", "¿qué compraron hoy?", "¿ya alguien compró huevos?", "¿qué agregó María?" */

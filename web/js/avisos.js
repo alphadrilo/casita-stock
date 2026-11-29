@@ -38,8 +38,19 @@ const Avisos = (() => {
     acaba.sort((a, b) => a.r - b.r); vence.sort((a, b) => a.r - b.r);
     return { acaba, vence };
   }
+  // 2.8: el aviso del iPhone en inglés (los nombres de productos quedan como están)
+  function mensajeEn({ acaba, vence }) {
+    const dias = (r) => (r < 1.5 ? "1 or 2 days" : `about ${Math.round(r)} days`), partes = [];
+    if (acaba.length) partes.push(acaba.slice(0, 3).map((x) => `${x.n} (${dias(x.r)})`).join(", ") + (acaba.length > 3 ? ` and ${acaba.length - 3} more` : "") + (acaba.length === 1 ? " is running out soon." : " are running out soon."));
+    const hoy = vence.filter((x) => x.r === 0).map((x) => x.n), man = vence.filter((x) => x.r === 1).map((x) => x.n);
+    if (hoy.length) partes.push(`${hoy.join(", ")} ${hoy.length === 1 ? "expires" : "expire"} today.`);
+    if (man.length) partes.push(`${man.join(", ")} ${man.length === 1 ? "expires" : "expire"} tomorrow.`);
+    const titulo = acaba.length && vence.length ? "Check your house" : acaba.length ? (acaba.length === 1 ? "Something is running out" : `${acaba.length} things are running out`) : vence.length === 1 ? "Something expires soon" : `${vence.length} things expire soon`;
+    return { titulo, texto: partes.join(" ") + (acaba.length ? " Tap to see it on your list." : ""), abrir: acaba.length ? "list" : "inv" };
+  }
   function mensaje({ acaba, vence }) {
     const total = acaba.length + vence.length; if (!total) return null;
+    if (window.I18N && I18N.esEn()) return mensajeEn({ acaba, vence });
     const partes = [];
     if (acaba.length) partes.push(acaba.slice(0, 3).map((x, i) => `${i ? minus(x.n) : x.n} (${diasTxt(x.r)})`).join(", ") + (acaba.length > 3 ? ` y ${acaba.length - 3} más` : "") + (acaba.length === 1 ? " se acaba pronto." : " se acaban pronto."));
     if (vence.length) { const hoy = vence.filter((x) => x.r === 0).map((x) => x.n), man = vence.filter((x) => x.r === 1).map((x) => x.n);
@@ -95,7 +106,7 @@ const Avisos = (() => {
   async function probar() {
     const n = N(); if (!n) return false;
     if (permiso !== "si" && (await pedirPermiso()) !== "si") return false;
-    const m = mensaje(delDia(0, { ...cfg(), acaba: true, vence: true })) || { titulo: "Casita Stock", texto: "Así te llegarán los avisos de lo que se acaba y lo que vence.", abrir: "list" };
+    const m = mensaje(delDia(0, { ...cfg(), acaba: true, vence: true })) || { titulo: "Casita Stock", texto: I18N.tr("Así te llegarán los avisos de lo que se acaba y lo que vence."), abrir: "list" };
     await n.programar({ avisos: [...plan().map((a) => ({ ...a, insignia: pendientesLista() })), { id: "prueba", fecha: Date.now() + 10000, ...m }] });
     firma = ""; return true;
   }
@@ -108,7 +119,7 @@ const Avisos = (() => {
     const p = plan(c)[0];
     if (!p) return `<p class="av-prox">Por ahora no hay nada que avisar esta semana.</p>`;
     const f = new Date(p.fecha), hoy = new Date(), man = new Date(); man.setDate(hoy.getDate() + 1);
-    const cuando = f.toDateString() === hoy.toDateString() ? "Hoy" : f.toDateString() === man.toDateString() ? "Mañana" : f.toLocaleDateString("es-US", { weekday: "long", day: "numeric" });
+    const cuando = f.toDateString() === hoy.toDateString() ? "Hoy" : f.toDateString() === man.toDateString() ? "Mañana" : f.toLocaleDateString(I18N.locale(), { weekday: "long", day: "numeric" });
     return `<p class="av-prox"><b>Próximo aviso: ${esc(cuando)}, ${horaTxt(c.hora)}</b>${esc(p.texto)}</p>`;
   }
   function ajustesHTML() {

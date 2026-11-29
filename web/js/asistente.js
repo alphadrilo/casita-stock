@@ -228,6 +228,7 @@ function listaHTML(c,ml){
 }
 const ASST_RULES=()=>`Eres ${Voz.nombre()}, el asistente por voz de Casita Stock, el inventario de una casa. Te llamas ${Voz.nombre()}; si la persona te llama por tu nombre, atiende lo que pide. Hoy es ${DIAS[new Date().getDay()]} ${today()}. Tiendas que usa la persona: ${JSON.stringify(stores())}.
 Reglas:
+- Si piden revisar la nevera, el congelador o la despensa con una foto, explica que basta decir "revisa la nevera" (o el congelador, o la despensa) o tocar Inventario → Revisar con una foto; tú no ves fotos en este chat.
 - Antes de responder sobre cantidades, vencimientos o cualquier producto, consulta SIEMPRE la base de datos con buscar_productos, listar_productos o ver_producto. Nunca respondas de memoria ni con datos de mensajes anteriores: pueden haber cambiado. Si no aparece en los resultados, di que no está en el inventario.
 - Para compras, usos o correcciones usa proponer_cambios con los ids encontrados. Tú no guardas nada: la persona confirma en pantalla. Nunca digas que ya se guardó.
 - Si compró algo que no existe en el inventario, usa pedir_producto_nuevo con todo lo que dijo (nombre, cantidad, marca, tamaño, tienda, fecha, precio, vencimiento) y explica que necesita una foto o el código de barras, o "No tiene código" si es fruta, verdura o pan.
@@ -298,15 +299,16 @@ function localAnswer(text,bot){
 }
 
 /* ---- Conversación por voz ---- */
-const RX_SI=/^(si|si claro|claro|dale|ok|okay|vale|correcto|de acuerdo|perfecto|hazlo|guarda|guardalo|guardalos|guardar|confirmo|confirma|confirmado|esta bien|eso es)\b/;
-const RX_NO=/^(no|cancela|cancelar|cancelalo|mejor no|olvidalo|dejalo)\b/;
-const RX_FIN=/^(gracias|muchas gracias|adios|eso es todo|nada mas|chao|hasta luego|listo gracias)\b/;
-const RX_SINCOD=/no tiene codigo|sin codigo/;
-const RX_DESHACER=/^(deshacer|deshazlo|deshaz|deshacerlo|me equivoque|borra eso|quita eso)\b/;
-function sinNombre(t){const n=Voz.cfg().nombre;if(!n)return t;const r=new RegExp("^\\s*(?:oye|hola|hey|ey)?[\\s,]*"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"[\\s,.:!]*","i");return t.replace(r,"").trim()||t}
+const RX_SI=/^(si|si claro|claro|dale|ok|okay|vale|correcto|de acuerdo|perfecto|hazlo|guarda|guardalo|guardalos|guardar|confirmo|confirma|confirmado|esta bien|eso es|yes|yeah|yep|sure|of course|do it|save it|save|confirm|correct|that s right|go ahead|sounds good)\b/;
+const RX_NO=/^(no|cancela|cancelar|cancelalo|mejor no|olvidalo|dejalo|nope|cancel|never mind|forget it|don t)\b/;
+const RX_FIN=/^(gracias|muchas gracias|adios|eso es todo|nada mas|chao|hasta luego|listo gracias|thanks|thank you|bye|goodbye|that s all|thats all|nothing else)\b/;
+const RX_SINCOD=/no tiene codigo|sin codigo|no barcode|no code|doesn t have a (bar)?code/;
+const RX_DESHACER=/^(deshacer|deshazlo|deshaz|deshacerlo|me equivoque|borra eso|quita eso|undo|undo it|undo that|i made a mistake|delete that|remove that)\b/;
+function sinNombre(t){const n=Voz.cfg().nombre;if(!n)return t;const r=new RegExp("^\\s*(?:oye|hola|hey|ey|hi|hello)?[\\s,]*"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"[\\s,.:!]*","i");return t.replace(r,"").trim()||t}
 const pendientes=()=>asst.feed.filter(e=>e.state==="pending"&&["cambios","nuevo","recuerdo","lista"].includes(e.k));
 async function respuestaRapida(text,bot){
   const p=pendientes();const t=plain(text);
+  if(window.Revisar&&canWrite){const lug=Revisar.deTexto(text);if(lug){bot.text=`Listo, abro “Revisar ${Revisar.LUGARES[lug].de}”. Toca el cuadro para tomar la foto y te digo qué falta comprar.`;asst.trasHablar=()=>{closeAsst();Revisar.abrir(lug)};return true}}
   if(p.length&&RX_SI.test(t)){
     const listos=p.filter(c=>c.k!=="nuevo"||c.stage==="listo"),faltan=p.filter(c=>c.k==="nuevo"&&c.stage==="pedir");
     for(const c of listos)await guardarCard(c);
@@ -338,6 +340,7 @@ async function sendAsst(text,o={}){
   }catch(e){if(e?.code==="cancelled")bot.text=(e.text||"")+(e.text?"\n":"")+"(Detenido)";else{if(aiHardOff(e))aiState="off";bot.text=(e?.text?e.text+"\n\n":"")+aiMsg(e)}}
   bot.pending=false;asst.busy=false;renderFeed();
   if(asst.open&&bot.text)await Voz.hablar(bot.text,modoVoz());
+  if(asst.trasHablar){const f=asst.trasHablar;asst.trasHablar=null;f();return}
   if(asst.open&&asst.lastVoice&&Voz.cfg().continuo&&!asst.ended&&!asst.busy&&!asst.listening)escucharTurno(true);
 }
 async function escucharTurno(auto){
