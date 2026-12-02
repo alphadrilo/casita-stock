@@ -881,3 +881,21 @@ body.rv-on .fab{display:none}
 .seg-idioma{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 10px}
 .seg-idioma button{min-height:44px;border-radius:var(--r-ctl,16px);border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 1rem var(--body);cursor:pointer}
 .seg-idioma button[aria-checked="true"]{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+/* 2.9 — Revisar: registrar lo nuevo de una vez */
+.rv-ed{width:44px;height:44px;margin:-8px -8px -8px 0;border:0;background:none;color:var(--muted);display:grid;place-items:center;flex:none;cursor:pointer;border-radius:12px}
+.rv-ed svg{width:20px;height:20px}
+.rv-reg{width:100%;margin-top:10px;min-height:48px;justify-content:center}
+/* 2.9 — Revisar que aprende: "Todo lo que vi", corregir, fotos con aviso y ficha */
+.rv-f.warn{border-color:var(--warn)}.rv-f.warn .rv-ok{background:var(--warn)}
+.rv-dt{border-bottom:1px solid var(--line)}.rv-dt:last-child{border-bottom:0}.rv-dt .rv-r{border-bottom:0}
+.rv-dr{width:100%;background:none;border:0;font:inherit;color:inherit;cursor:pointer;min-height:56px}
+.rv-dt.on{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.rv-chev{color:var(--muted);flex:none;display:grid;place-items:center;width:28px}.rv-chev svg{width:18px;height:18px}
+.rv-ed2{padding:0 14px 14px;display:grid;gap:12px}
+.rv-sel{display:grid;gap:6px;font-size:.86rem;font-weight:700;color:var(--muted)}
+.rv-sel select{font:inherit;font-size:16px;font-weight:600;color:var(--ink);min-height:46px;padding:0 12px;border-radius:var(--r-in,14px);border:1px solid var(--line);background:var(--surface);width:100%}
+.rv-cant{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.86rem;font-weight:700;color:var(--muted)}
+.rv-cant .stepper button{min-width:44px;min-height:44px}
+.rv-todo{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;margin:18px 0 8px;font:inherit;color:inherit;cursor:pointer;min-height:56px}
+.rv-todo svg{width:20px;height:20px;color:var(--muted);flex:none}
+.rv-fi{padding:16px}.rv-fi-b{display:flex;gap:12px;align-items:center;margin-top:10px}.rv-fi-b img{width:72px;height:72px;object-fit:cover;border-radius:14px;flex:none}
