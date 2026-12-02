@@ -14,23 +14,23 @@ const STEPS=[
   {name:"Detalles",q:"Últimos detalles",help:"Así te avisamos a tiempo antes de que se acabe o se venza."},
   {name:"Confirmar",q:"¿Todo está bien?",help:"Revisa antes de guardar. Puedes cambiar cualquier dato."}
 ];
-const MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const MES=I18N.esEn()?["January","February","March","April","May","June","July","August","September","October","November","December"]:["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 const localISO=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)};
 const today=()=>localISO(new Date());
 const daysAgo=n=>{const t=new Date();t.setDate(t.getDate()-n);return localISO(t)};
 const inDays=n=>daysAgo(-n);
 const dayDiff=(a,b)=>Math.round((Date.parse(b+"T12:00:00")-Date.parse(a+"T12:00:00"))/864e5);
 const svgImg=(bg,fg,label)=>"data:image/svg+xml;utf8,"+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'><rect width='200' height='150' fill='${bg}'/><rect x='70' y='22' width='60' height='106' rx='10' fill='${fg}'/><rect x='70' y='55' width='60' height='40' fill='#fff' opacity='.9'/><text x='100' y='80' font-family='sans-serif' font-size='11' font-weight='700' text-anchor='middle' fill='${fg}'>${label}</text></svg>`);
-const NO_PHOTO=svgImg("#e4e9e5","#8a9a91","SIN FOTO");
+const NO_PHOTO=svgImg("#e4e9e5","#8a9a91",window.I18N&&I18N.esEn()?"NO PHOTO":"SIN FOTO");
 const icon=(id,cls="i")=>`<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const $=s=>document.querySelector(s);
 const $$=s=>document.querySelectorAll(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const fmtDate=d=>{if(!d)return"—";if(d===today())return"hoy";if(d===daysAgo(1))return"ayer";if(d===inDays(1))return"mañana";const [y,m,dd]=d.split("-");return `${+dd} de ${MES[m-1]}${y!==today().slice(0,4)?" de "+y:""}`};
+const fmtDate=d=>{if(!d)return"—";if(I18N.esEn()){if(d===today())return"today";if(d===daysAgo(1))return"yesterday";if(d===inDays(1))return"tomorrow";const [y,m,dd]=d.split("-");return new Date(+y,m-1,+dd).toLocaleDateString("en-US",{month:"long",day:"numeric",...(y!==today().slice(0,4)?{year:"numeric"}:{})})}if(d===today())return"hoy";if(d===daysAgo(1))return"ayer";if(d===inDays(1))return"mañana";const [y,m,dd]=d.split("-");return `${+dd} de ${MES[m-1]}${y!==today().slice(0,4)?" de "+y:""}`};
 const plural=(n,s,p)=>`${n} ${n===1?s:(p||s+"s")}`;
 const norm=s=>(s||"").trim().toLowerCase();
 const uid=()=>"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const money=n=>(n==null||n===""||isNaN(n))?"":"$"+Number(n).toLocaleString("es-US",{minimumFractionDigits:Number(n)%1?2:0,maximumFractionDigits:2});
+const money=n=>(n==null||n===""||isNaN(n))?"":"$"+Number(n).toLocaleString(I18N.locale(),{minimumFractionDigits:Number(n)%1?2:0,maximumFractionDigits:2});
 function parseMoney(s){s=String(s??"").replace(/[\s$]/g,"");if(!s)return null;if(/,\d{1,2}$/.test(s))s=s.replace(/\./g,"").replace(",",".");else s=s.replace(/,/g,"");const n=parseFloat(s);return isFinite(n)&&n>=0?Math.round(n*100)/100:null}
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -129,7 +129,8 @@ const writeErr=e=>{if(e&&e.code==="check_violation")toast("Falta actualizar la b
     db.doc("ajustes/analisis").onSnapshot(s=>{analysis=s.exists?s.data():null;mirrorSave();if(tab==="ai"&&analysisState!=="busy")render()},()=>{});
   }else{mode="local";inventory=LS.get(K.p,null)||LOCAL_EXAMPLES();lista=LS.get(K.l,[]);analysis=LS.get(K.a,null);compras=LS.get(K.c,[]);presupuesto=LS.get(K.pr,null);loaded=true;fresh=true;onData()}
 })();
-function mirrorSave(){LS.set(K.m,{p:inventory,l:lista,a:analysis,c:compras,pr:presupuesto})}
+// 2.9: los recortes de Revisar no van en la copia del teléfono (localStorage tiene poco espacio); viven en la nube
+function mirrorSave(){LS.set(K.m,{p:inventory.map(p=>p.vision&&p.vision.recorte?{...p,vision:{...p.vision,recorte:""}}:p),l:lista,a:analysis,c:compras,pr:presupuesto})}
 
 /* Nombres de quién compró o usó (familia) */
 const names={};
@@ -282,10 +283,10 @@ function header(){
 
 function render(){
   ["add","inv","list","ai"].forEach(t=>$("#tab-"+t).setAttribute("aria-pressed",tab===t));
-  header();if(window.Avisos)Avisos.reprogramar();document.body.classList.toggle("sm-on",screen==="super"&&tab===screenTab);
+  header();if(window.Avisos)Avisos.reprogramar();document.body.classList.toggle("sm-on",screen==="super"&&tab===screenTab);document.body.classList.toggle("rv-on",screen==="revisar"&&tab===screenTab);
   const v=$("#view"), bar=$("#bar");
   if(screen&&tab===screenTab){if(screen==="lote")return renderLote(v,bar);if(screen==="review")return renderReview(v,bar);if(screen==="hecho")return renderDone(v,bar);
-    if(screen==="factura")return renderFactura(v,bar);if(screen==="facrev")return renderFacRev(v,bar);if(screen==="hist")return renderHist(v,bar);if(screen==="super"&&window.Super)return Super.renderSuper(v,bar)}
+    if(screen==="factura")return renderFactura(v,bar);if(screen==="facrev")return renderFacRev(v,bar);if(screen==="hist")return renderHist(v,bar);if(screen==="super"&&window.Super)return Super.renderSuper(v,bar);if(screen==="revisar"&&window.Revisar)return Revisar.render(v,bar)}
   if(tab==="inv")return renderInv(v,bar);
   if(tab==="list")return renderList(v,bar);
   if(tab==="ai")return renderAI(v,bar);
@@ -649,7 +650,7 @@ function renderInv(v,bar){
   if(invUbi)list=list.filter(p=>(p.ubicacion||"")===invUbi);
   const ubis=UBIS.filter(u=>inventory.some(p=>p.ubicacion===u));
   const avisos=consAvisosHTML();
-  v.innerHTML=`${q?"":avisos}<section class="card">
+  v.innerHTML=`${q?"":avisos}${q||!window.Revisar?"":Revisar.tarjetaHTML()}<section class="card">
       <p class="summary-line">Tienes <b>${plural(inventory.length,"producto")}</b>. ${falta.length?`Hay que comprar <b>${falta.length}</b>.`:"No falta nada."}${pronto.length?` <b>${pronto.length}</b> ${pronto.length===1?"vence":"vencen"} pronto.`:""}</p>
       <input type="search" id="q" value="${esc(invQuery)}" placeholder="Buscar producto, marca o código" aria-label="Buscar">
       ${q?"":`<div class="seg" role="group" aria-label="Filtro"><button data-f="pronto" aria-pressed="${invFilter==="pronto"}">Úsalo pronto (${pronto.length})</button><button data-f="falta" aria-pressed="${invFilter==="falta"}">Por comprar (${falta.length})</button><button data-f="todo" aria-pressed="${invFilter==="todo"}">Todo (${inventory.length})</button></div>`}
@@ -659,7 +660,7 @@ function renderInv(v,bar){
     <div class="row">${downloads?`<button class="linkbtn" id="csv">${icon("down")}Descargar inventario (Excel)</button>`:""}
       ${inventory.some(p=>p.ejemplo)&&canWrite?`<button class="linkbtn danger" id="delex">${icon("trash")}Borrar los productos de ejemplo</button>`:""}</div>`;
   const qi=$("#q");qi.oninput=e=>{invQuery=e.target.value;const pos=qi.selectionStart;render();const n=$("#q");n.focus();try{n.setSelectionRange(pos,pos)}catch(err){}};
-  $$("[data-f]").forEach(b=>b.onclick=()=>{invFilter=b.dataset.f;render()});
+  $$("[data-f]").forEach(b=>b.onclick=()=>{invFilter=b.dataset.f;render()});if(window.Revisar)Revisar.enlazar();
   $$("[data-u]").forEach(b=>b.onclick=()=>{invUbi=b.dataset.u;render()});
   $$("[data-use]").forEach(b=>b.onclick=()=>useOne(b.dataset.use));
   $$("[data-open]").forEach(b=>b.onclick=()=>openSheet(b.dataset.open));
@@ -747,6 +748,7 @@ function renderSheet(){
       <div id="desc">${descHTML(p)}</div>
     </section>
     ${consHTML(p)}
+    ${window.Revisar?Revisar.fichaHTML(p):""}
     ${Consumo.activo(p)?"":`<div class="field"><span class="lbl">En casa${p.unidad?` <span class="hint">(${esc(uni(p,2))})</span>`:""} ${enPaq(p)?`<span class="hint">· ${esc(enPaq(p))}</span>`:""} ${dl?`<span class="hint">· ${dl}</span>`:""}</span>
       ${canWrite?`<div class="stepper sm"><button id="am" aria-label="Quitar uno">−</button><output>${p.cantidad}</output><button id="ap" aria-label="Agregar uno">+</button></div>`:`<div class="qty" style="text-align:left">${p.cantidad}</div>`}</div>`}
     <div class="facts">
@@ -767,6 +769,7 @@ function renderSheet(){
   if($("#redo"))$("#redo").onclick=()=>describe(p,true);
   const adj=async d=>{if(d<0){if(p.cantidad<=0)return;try{await saveP(applyUse(p,1))}catch(err){writeErr(err)}}else{const h={t:"a",n:1,f:today()};if(me)h.u=me;try{await saveP({...p,cantidad:p.cantidad+1,historial:[...(p.historial||[]),h].slice(-40)})}catch(err){writeErr(err)}}};
   bindCons(p);
+  if(window.Revisar)Revisar.enlazarFicha(p);
   if($("#am"))$("#am").onclick=()=>adj(-1);
   if($("#ap"))$("#ap").onclick=()=>adj(1);
   if($("#applysm"))$("#applysm").onclick=async()=>{try{await saveP({...p,minimo:sm});toast(`Te avisaremos cuando queden ${sm}`)}catch(err){writeErr(err)}};

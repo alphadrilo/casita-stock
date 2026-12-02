@@ -250,7 +250,7 @@
     "En iPhone: abre esta página en Safari, toca Compartir y luego “Añadir a pantalla de inicio”.": "On iPhone: open this page in Safari, tap Share and then “Add to Home Screen”.",
     "toca Compartir en Safari y luego “Añadir a pantalla de inicio”.": "tap Share in Safari and then “Add to Home Screen”.",
     "En Safari el iPhone no deja que la app avise con la app cerrada. Aquí verás el número de pendientes en el ícono y los avisos al abrirla. Con la app de Xcode los avisos llegan aunque esté cerrada.": "In Safari the iPhone doesn't let the app notify you while closed. Here you'll see the pending count on the icon and the reminders when you open it. With the Xcode app, reminders arrive even when it's closed.",
-    "Revisa esto": "Check this", "Así te llegarán los avisos de lo que se acaba y lo que vence.": "This is how reminders about what runs out and what expires will look.",
+    "Revisa esto": "Check this", "ningún lugar": "no place", "Así te llegarán los avisos de lo que se acaba y lo que vence.": "This is how reminders about what runs out and what expires will look.",
     // Respuestas rápidas de Lilu (sin IA)
     "Con gusto. Aquí estoy cuando me necesites.": "My pleasure. I'm here whenever you need me.", "No había nada para guardar.": "There was nothing to save.",
     "Alguien cambió el inventario mientras tanto. Revisa los números nuevos y dime sí otra vez.": "Someone changed the inventory meanwhile. Check the new numbers and say yes again.",
@@ -259,6 +259,20 @@
     "No falta nada en casa.": "Nothing is missing at home.", "Nada vence esta semana.": "Nothing expires this week.", "Revisa la tarjeta y toca Guardar.": "Check the card and tap Save.",
     "No entendí. Prueba con algo como: compré 2 leches, usé un arroz o ¿cuánta leche hay?": "I didn't understand. Try something like: I bought 2 milks, I used a rice, or how much milk is there?",
     "(La IA no está disponible, uso el modo básico.)": "(The AI isn't available, I'm using basic mode.)",
+    // ——— Revisar que aprende (2.9)
+    "Mirando cada foto…": "Looking at each photo…", "Anoto una por una lo que veo": "Noting everything I see, one by one", "Comparando con tu inventario…": "Comparing with your inventory…",
+    "Uso lo que aprendí en otras revisiones": "Using what I learned in past checks", "Abre bien la puerta": "Open the door wide", "Con los cajones abiertos": "With the drawers open",
+    "Esa foto salió muy oscura.": "That photo is too dark.", "Esa foto salió movida.": "That photo is blurry.", "Tócala para tomarla otra vez, o sigue así.": "Tap it to retake it, or keep going.",
+    "Comparo lo que veo con tu inventario y con tu regla “Avisar cuando queden”, y aprendo de lo que me corrijas. Las fotos no se guardan.": "I compare what I see with your inventory and your “Remind me when there are” rule, and I learn from your corrections. Photos aren't saved.",
+    "No pude revisar una de las fotos.": "I couldn't check one of the photos.", "Te muestro lo de las demás.": "Here's what I found in the others.",
+    "No sé qué hay aquí": "I don't know what's in here", "Dime qué es y la próxima vez lo sabré.": "Tell me what it is and I'll know next time.", "Si no me dices, no lo cuento.": "If you don't, I won't count it.",
+    "No llevo inventario de esto": "Not tracked", "No hay esto": "Not there", "seguro": "sure", "casi seguro": "almost sure", "por su foto": "by its photo", "lo aprendí antes": "learned before",
+    "por su nombre": "by its name", "por su parecido": "by resemblance", "Esto es": "This is", "No llevar inventario de esto": "Don't track this", "No hay esto (la IA se equivocó)": "It's not there (the AI was wrong)",
+    "Cuántos hay": "How many", "Elige qué es (si no, no se cuenta)": "Choose what it is (otherwise it's not counted)", "Listo, aprendí de esta revisión": "Done, I learned from this check", "Olvidar cómo se ve": "Forget how it looks",
+    "Guardar recortes de referencia": "Save reference crops", "Una miniatura de cada producto, solo cuando lo confirmas. Ayuda a distinguir envases parecidos. Para toda la casa.": "A small thumbnail of each product, only when you confirm it. Helps tell similar packages apart. For the whole house.",
+    "Borrar todo lo aprendido": "Delete everything learned", "Toca otra vez para borrar todo lo aprendido": "Tap again to delete everything learned", "Borré todo lo aprendido": "Deleted everything learned",
+    "Todavía no ha aprendido nada.": "It hasn't learned anything yet.", "Aprende cada vez que confirmas una revisión.": "It learns every time you confirm a check.",
+    "Corrige lo que vi mal: así aprendo para la próxima": "Fix what I got wrong: that's how I learn for next time", "tu casa": "your house",
     // ——— Mensajes de error y textos que no salen en las pruebas
     "Queda el último": "Last one left", "No tienes permiso para cambiar este inventario.": "You don't have permission to change this inventory.",
     "El inventario está lleno. Borra productos que ya no uses.": "The inventory is full. Delete products you no longer use.",
@@ -561,5 +575,29 @@
   add(/^No encontré: (.+)\.$/, (m) => `I couldn't find: ${m[1]}.`);
   add(/^No encontré "(.+)" en tu inventario\.$/, (m) => `I couldn't find "${m[1]}" in your inventory.`);
   add(/^Tienes (.+)\.$/, (m) => `You have ${m[1]}.`);
+  add(/^Registrar (\d+) productos? en tu (nevera|congelador|despensa)$/, (m) => `Add ${m[1]} ${s(m[1], "product", "products")} to your ${lugar(m[2])}`);
+  add(/^Registré (\d+) productos? en tu (nevera|congelador|despensa)$/, (m) => `Added ${m[1]} ${s(m[1], "product", "products")} to your ${lugar(m[2])}`);
+  add(/^Registrar (.+)$/, (m) => `Add ${m[1]}`);
+  add(/^Cambiar a (Nevera|Congelador|Despensa) el que estaba en otro lugar$/, (m) => `Move the one from another place to ${T(m[1])}`);
+  add(/^Cambiar a (Nevera|Congelador|Despensa) los (\d+) que estaban en otro lugar$/, (m) => `Move the ${m[2]} from other places to ${T(m[1])}`);
+  add(/^estaba en (.+)$/, (m) => `it was in ${T(m[1])}`);
+  add(/^Vi (\d+) · (.+)$/, (m) => `I saw ${m[1]} · ${T(m[2])}`);
+  add(/^Vi unos (\d+)$/, (m) => `I saw about ${m[1]}`);
+  add(/^No pude revisar (\d+) fotos\.$/, (m) => `I couldn't check ${m[1]} photos.`);
+  add(/^Acierto de tus revisiones: (\d+) %(?: \(antes (\d+) %\))?$/, (m) => `Your checks are right ${m[1]}% of the time${m[2] ? ` (was ${m[2]}%)` : ""}`);
+  add(/^acierto reciente (\d+) %$/, (m) => `recently right ${m[1]}%`);
+  add(/^Acierto reciente: (\d+) %\.$/, (m) => `Recently right ${m[1]}%.`);
+  add(/^Todo lo que vi \((\d+)\)$/, (m) => `Everything I saw (${m[1]})`);
+  add(/^No pregunté por (.+): suele quedar tapado y tu inventario dice que alcanza\.$/, (m) => `I didn't ask about ${m[1]}: it's usually hidden and your inventory says there's enough.`);
+  add(/^¿Qué es\? (.+)$/, (m) => `What is it? ${m[1]}`);
+  add(/^Nuevo: (.+)$/, (m) => `New: ${m[1]}`);
+  add(/^Algo nuevo: (.+)$/, (m) => `Something new: ${m[1]}`);
+  add(/^Cómo se ve en (tu nevera|tu congelador|tu despensa|tu casa)$/, (m) => `How it looks in ${T(m[1])}`);
+  add(/^tu (nevera|congelador|despensa)$/, (m) => `your ${lugar(m[1])}`);
+  add(/^suele estar en (.+)$/, (m) => `usually in ${T(m[1])}`);
+  add(/^visto (.+)$/, (m) => `seen ${m[1]}`);
+  add(/^Olvidé cómo se ve (.+)$/, (m) => `Forgot how ${m[1]} looks`);
+  add(/^Recorte de (.+)$/, (m) => `Crop of ${m[1]}`);
+  add(/^Aprendió cómo se ven (\d+) productos?(?: \((\d+) con recorte\))?\.$/, (m) => `Learned how ${m[1]} ${s(m[1], "product looks", "products look")}${m[2] ? ` (${m[2]} with a crop)` : ""}.`);
   add(/^El servidor respondió (\d+) en (\S+): (.+)$/, (m) => `The server answered ${m[1]} at ${m[2]}: ${m[3]}`);
 })();
