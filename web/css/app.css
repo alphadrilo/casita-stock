@@ -899,3 +899,11 @@ body.rv-on .fab{display:none}
 .rv-todo{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;margin:18px 0 8px;font:inherit;color:inherit;cursor:pointer;min-height:56px}
 .rv-todo svg{width:20px;height:20px;color:var(--muted);flex:none}
 .rv-fi{padding:16px}.rv-fi-b{display:flex;gap:12px;align-items:center;margin-top:10px}.rv-fi-b img{width:72px;height:72px;object-fit:cover;border-radius:14px;flex:none}
+/* 2.10 — Revisar: qué mostrar */
+.rv-ed.rv-no{margin-left:0}
+.rv-cont{flex:none;min-height:44px;min-width:44px;padding:0 14px;border-radius:14px}
+.rv-aj-t{margin:14px 0 0;font-size:.95rem}
+.rv-mos{margin-top:8px}
+.rv-mos button{text-align:left;display:flex;flex-direction:column;gap:2px;padding:10px 14px}
+.rv-mos button span{font-weight:500;font-size:.84rem;color:var(--muted);line-height:1.3}
+.rv-mos button[aria-pressed="true"] span{color:var(--ink)}
