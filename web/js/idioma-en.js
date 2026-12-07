@@ -273,6 +273,12 @@
     "Borrar todo lo aprendido": "Delete everything learned", "Toca otra vez para borrar todo lo aprendido": "Tap again to delete everything learned", "Borré todo lo aprendido": "Deleted everything learned",
     "Todavía no ha aprendido nada.": "It hasn't learned anything yet.", "Aprende cada vez que confirmas una revisión.": "It learns every time you confirm a check.",
     "Corrige lo que vi mal: así aprendo para la próxima": "Fix what I got wrong: that's how I learn for next time", "tu casa": "your house",
+    "Sobras y recipientes sin etiqueta: no las cuento": "Leftovers and unlabeled containers: I don't count them", "Sin etiqueta ni marca: no las cuento": "No label or brand: I don't count them",
+    "Contar": "Count", "Toca “Contar” si sí quieres llevar inventario de algo. Lo cambias en Ajustes → Revisar con una foto.": "Tap “Count” if you do want to track something. Change this in Settings → Check with a photo.",
+    "Toca ✕ en lo que no quieres contar y no te lo vuelvo a mostrar.": "Tap ✕ on what you don't want to count and I won't show it again.",
+    "Qué mostrar después de revisar": "What to show after a check", "Lo que compro": "What I buy", "Solo con marca": "Only branded", "Todo": "Everything",
+    "Lo que tiene marca, frutas, verduras, huevos y carne. Las sobras y recipientes sin etiqueta no se preguntan.": "Branded items, fruit, vegetables, eggs and meat. Leftovers and unlabeled containers aren't asked about.",
+    "Solo lo que tiene etiqueta o marca.": "Only things with a label or brand.", "Todo lo que se ve en la foto.": "Everything in the photo.",
     // ——— Mensajes de error y textos que no salen en las pruebas
     "Queda el último": "Last one left", "No tienes permiso para cambiar este inventario.": "You don't have permission to change this inventory.",
     "El inventario está lleno. Borra productos que ya no uses.": "The inventory is full. Delete products you no longer use.",
@@ -588,6 +594,9 @@
   add(/^acierto reciente (\d+) %$/, (m) => `recently right ${m[1]}%`);
   add(/^Acierto reciente: (\d+) %\.$/, (m) => `Recently right ${m[1]}%.`);
   add(/^Todo lo que vi \((\d+)\)$/, (m) => `Everything I saw (${m[1]})`);
+  add(/^Otras cosas que vi \((\d+)\)$/, (m) => `Other things I saw (${m[1]})`);
+  add(/^No volveré a mostrar (.+)$/, (m) => `I won't show ${m[1]} again`);
+  add(/^No volver a mostrar (.+)$/, (m) => `Don't show ${m[1]} again`);
   add(/^No pregunté por (.+): suele quedar tapado y tu inventario dice que alcanza\.$/, (m) => `I didn't ask about ${m[1]}: it's usually hidden and your inventory says there's enough.`);
   add(/^¿Qué es\? (.+)$/, (m) => `What is it? ${m[1]}`);
   add(/^Nuevo: (.+)$/, (m) => `New: ${m[1]}`);

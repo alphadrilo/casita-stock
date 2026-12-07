@@ -1,4 +1,4 @@
-/* Casita Stock 2.9 — Revisar con una foto (nevera, congelador o despensa), que aprende en cada revisión.
+/* Casita Stock 2.10 — Revisar con una foto (nevera, congelador o despensa), que aprende en cada revisión.
    Paso 1 (ver): cada foto va sola a la IA, con todo su detalle (hasta 2576 px), y la IA anota UNA POR UNA las cosas
      que ve, con cómo se ven, cuántas hay y dónde están. Las 3 fotos se analizan al mismo tiempo.
    Paso 2 (emparejar): la app une lo que vio con el inventario de toda la casa (por lo aprendido, el nombre o el
@@ -6,7 +6,9 @@
    Decidir: la app, con las reglas de la persona ("Avisar cuando queden" y Consumo Inteligente). Nada se guarda sin confirmar.
    Aprender: al confirmar, cada producto guarda en p.vision cómo se ve, dónde suele estar, sus nombres en la foto, sus
      errores de conteo, si suele quedar tapado y (si está encendido) un recorte pequeño. La casa guarda lo que no se
-     cuenta y el acierto de cada revisión en ajustes/revisar. Las fotos completas nunca se guardan. */
+     cuenta y el acierto de cada revisión en ajustes/revisar. Las fotos completas nunca se guardan.
+   Qué mostrar (2.10): la IA dice de qué tipo es cada cosa (marca, suelto, preparado o nose). Con "Lo que compro" (por
+     defecto) las sobras y recipientes sin etiqueta no se preguntan: quedan en "Otras cosas que vi". Ajustes → Qué mostrar. */
 const Revisar = (() => {
   const LUGARES = {
     Nevera: { de: "la nevera", tu: "tu nevera", slots: ["Estantes", "Puerta", "Cajones"], tips: ["", "Abre bien la puerta", "Con los cajones abiertos"] },
@@ -26,7 +28,17 @@ const Revisar = (() => {
   const V = (p) => (p && p.vision) || {};
 
   /* ---------- Lo que aprendió la casa (ajustes/revisar) ---------- */
-  const CASA0 = () => ({ recortes: true, ignorar: [], historial: [] });
+  const CASA0 = () => ({ recortes: true, mostrar: "compro", ignorar: [], historial: [] });
+  const TIPOS = ["marca", "suelto", "preparado", "nose"];
+  const MOSTRAR = { compro: ["Lo que compro", "Lo que tiene marca, frutas, verduras, huevos y carne. Las sobras y recipientes sin etiqueta no se preguntan."], marca: ["Solo con marca", "Solo lo que tiene etiqueta o marca."], todo: ["Todo", "Todo lo que se ve en la foto."] };
+  const modo = () => (casa && MOSTRAR[casa.mostrar] ? casa.mostrar : "compro");
+  // Lo que no está registrado ni elegido por la persona y, según "Qué mostrar", no se pregunta
+  function oculto(d) {
+    if (d.id || ["nuevo", "ignorar", "error"].includes(d.como)) return false;
+    const m = modo(); if (m === "todo") return false;
+    if (d.tipo === "preparado") return true;
+    return m === "marca" && !d.tapado && d.tipo !== "marca" && !(d.tipo === "" && d.marca);
+  }
   async function leerCasa() {
     if (casa) return casa;
     try {
@@ -151,11 +163,12 @@ Para cada cosa:
 - "envase": cómo se ve, en pocas palabras (por ejemplo "botella amarilla de apretar, tapa roja").
 - "cantidad": cuántas unidades ves. Si viene en un paquete cerrado y no se puede saber, cuenta paquetes y dilo en "nota". Si son muchas iguales (más de 8) y no puedes contarlas bien, da tu mejor número y pon "aprox": true.
 - "confianza": "alta" si se ve claro, "media" si casi seguro, "baja" si está tapado, borroso o no sabes qué es.
+- "tipo": "marca" si es un producto comprado con etiqueta o marca (aunque no se lea bien); "suelto" si es un alimento que se compra sin etiqueta (frutas, verduras, huevos, carne, pan); "preparado" si es comida hecha en casa o sobras, o un recipiente o bolsa sin etiqueta con algo guardado (tupper, olla, papel aluminio, frasco casero); "nose" si no puedes saberlo.
 - "tapado": true si no se puede ver qué hay dentro (olla con tapa, bolsa negra, papel aluminio, recipiente opaco). Anótalo igual, con lo que se ve (por ejemplo "Olla tapada").
 - "caja": [x1,y1,x2,y2], dónde está en la foto, de 0 a 1000 (0,0 es arriba a la izquierda).
 - "ref": si es uno de los productos de esta casa de abajo, su id.
 No inventes: si dudas qué es, dilo con confianza baja. No anotes la nevera, los estantes ni trastes o bolsas vacías.
-${ps ? `Productos que esta casa ya te enseñó (úsalos para reconocer y nombrar, pero anota TODO lo que veas aunque no esté aquí):\n${ps}\n` : ""}${refs.length ? `Después de la foto van ${refs.length} recortes de referencia de esta casa, en este orden: ${refs.map((p, k) => `R${k + 1} = id "${p.id}" (${p.nombre})`).join(", ")}. Si algo de la foto es igual a una referencia, pon su id en "ref".\n` : ""}Responde solo JSON: {"esLugar":true,"items":[{"nombre":"","marca":"","envase":"","cantidad":1,"confianza":"alta","tapado":false,"aprox":false,"caja":[0,0,0,0],"ref":"","nota":""}]}
+${ps ? `Productos que esta casa ya te enseñó (úsalos para reconocer y nombrar, pero anota TODO lo que veas aunque no esté aquí):\n${ps}\n` : ""}${refs.length ? `Después de la foto van ${refs.length} recortes de referencia de esta casa, en este orden: ${refs.map((p, k) => `R${k + 1} = id "${p.id}" (${p.nombre})`).join(", ")}. Si algo de la foto es igual a una referencia, pon su id en "ref".\n` : ""}Responde solo JSON: {"esLugar":true,"items":[{"nombre":"","marca":"","envase":"","tipo":"marca","cantidad":1,"confianza":"alta","tapado":false,"aprox":false,"caja":[0,0,0,0],"ref":"","nota":""}]}
 Si la foto no muestra ${L.de} ni comida, responde {"esLugar":false,"items":[]}.`;
   }
   const deDataURL = (u) => { const [h, b] = String(u).split(","), bin = atob(b), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: (h.match(/:(.*?);/) || [])[1] || "image/jpeg" }); };
@@ -196,7 +209,7 @@ Si la foto no muestra ${L.de} ni comida, responde {"esLugar":false,"items":[]}.`
     const n = Math.max(1, Math.round(+it.cantidad || 1));
     const caja = Array.isArray(it.caja) && it.caja.length === 4 && it.caja.every((x) => isFinite(+x)) ? it.caja.map((x) => Math.max(0, Math.min(1000, +x))) : null;
     return { nombre, marca: String(it.marca || "").trim().slice(0, 40), envase: String(it.envase || "").trim().slice(0, 80), n, n0: n,
-      conf: ["alta", "media", "baja"].includes(it.confianza) ? it.confianza : "media", tapado: !!it.tapado, aprox: !!it.aprox,
+      conf: ["alta", "media", "baja"].includes(it.confianza) ? it.confianza : "media", tapado: !!it.tapado, aprox: !!it.aprox, tipo: TIPOS.includes(it.tipo) ? it.tipo : "",
       caja: caja && caja[2] > caja[0] && caja[3] > caja[1] ? caja : null, ref: String(it.ref || ""), nota: String(it.nota || "").slice(0, 80),
       foto: f.i, zona: f.zona, id: "", como: "", categoria: "", toque: false };
   }
@@ -212,7 +225,7 @@ Si la foto no muestra ${L.de} ni comida, responde {"esLugar":false,"items":[]}.`
       if (p) { d.id = p.id; d.como = (V(p).alias || []).includes(k) || (V(p).alias || []).includes(km) ? "aprendido" : "nombre"; continue; }
       if (ign.has(k) || (d.tapado && ign.has(ke))) { d.como = "ignorar"; continue; }
     }
-    const dudosos = dets.filter((d) => !d.id && d.como !== "ignorar" && !d.tapado);
+    const dudosos = dets.filter((d) => !d.id && d.como !== "ignorar" && !d.tapado && d.tipo !== "preparado");
     if (!dudosos.length) return;
     const inv = inventory.filter((p) => COMIDA.includes(p.ubicacion || "")).slice(0, 150).map((p) => {
       const o = { id: p.id, nombre: p.nombre }; if (p.marca) o.marca = p.marca; if (p.tamano) o.tamano = p.tamano; if (p.ubicacion) o.lugar = p.ubicacion; if (V(p).desc) o.seVe = V(p).desc; return o;
@@ -236,7 +249,7 @@ Responde solo JSON: {"m":[{"i":0,"id":"...","categoria":"..."}]}`, { modelTier: 
     const productos = new Map(), nuevos = new Map();
     const orden = { alta: 2, media: 1, baja: 0 };
     for (const d of dets) {
-      if (d.como === "ignorar" || d.como === "error") continue;
+      if (d.como === "ignorar" || d.como === "error" || oculto(d)) continue;
       if (d.id) {
         const x = productos.get(d.id) || { id: d.id, vistos: 0, confianza: "alta", aprox: false };
         x.vistos += d.n; if (orden[d.conf] < orden[x.confianza]) x.confianza = d.conf; x.aprox = x.aprox || d.aprox;
@@ -247,7 +260,8 @@ Responde solo JSON: {"m":[{"i":0,"id":"...","categoria":"..."}]}`, { modelTier: 
       }
     }
     const R = analizar(st.lugar, { esLugar: true, productos: [...productos.values()], nuevos: [...nuevos.values()] });
-    R.dets = dets; R.tapados = dets.filter((d) => d.tapado && !d.id && !["ignorar", "nuevo", "error"].includes(d.como));
+    R.dets = dets; R.tapados = dets.filter((d) => d.tapado && !d.id && !["ignorar", "nuevo", "error"].includes(d.como) && !oculto(d));
+    R.otras = dets.filter(oculto);
     return R;
   }
 
@@ -386,8 +400,12 @@ Responde solo JSON: {"m":[{"i":0,"id":"...","categoria":"..."}]}`, { modelTier: 
       ${R.bien.length ? sec("Hay suficiente", R.bien.length, "g") + `<div class="rv-lst"><div class="rv-r"><span class="rv-tx"><span>${esc(R.bien.map((x) => `${x.p.nombre} (${x.n})`).join(" · "))}</span></span></div></div>` : ""}
       ${R.tapados.length ? sec("No sé qué hay aquí", R.tapados.length, "w") + `<p class="hint" style="margin:-2px 2px 8px">Dime qué es y la próxima vez lo sabré. Si no me dices, no lo cuento.</p><div class="rv-lst">${R.tapados.map((d) => filaDet(d, dets.indexOf(d))).join("")}</div>` : ""}
       ${R.nuevos.length ? sec("Vi algo que no tienes registrado", R.nuevos.length, "w") + `<div class="rv-lst">${R.nuevos.map((x, i) => { const d = dets.find((y) => !y.id && clave(y.nombre) === clave(x.nombre));
-        return `<div class="rv-r"><button class="rv-ck${x.on ? " on" : ""}" data-rvnk="${i}" role="checkbox" aria-checked="${x.on}" aria-label="Registrar ${esc(x.nombre)}">${x.on ? icon("check") : ""}</button>${d && d.mini ? `<img class="rv-th" src="${d.mini}" alt="">` : `<span class="rv-th rv-ini" style="background:var(--warn-soft);color:var(--warn)">${esc(x.nombre.charAt(0).toUpperCase())}</span>`}<span class="rv-tx"><b>${esc(x.nombre)}</b><span>Vi ${x.n}${x.categoria ? " · " + esc(x.categoria) : ""}</span></span><button class="rv-ed" data-rvn="${i}" aria-label="Editar ${esc(x.nombre)}">${icon("edit")}</button></div>`; }).join("")}</div>
+        return `<div class="rv-r"><button class="rv-ck${x.on ? " on" : ""}" data-rvnk="${i}" role="checkbox" aria-checked="${x.on}" aria-label="Registrar ${esc(x.nombre)}">${x.on ? icon("check") : ""}</button>${d && d.mini ? `<img class="rv-th" src="${d.mini}" alt="">` : `<span class="rv-th rv-ini" style="background:var(--warn-soft);color:var(--warn)">${esc(x.nombre.charAt(0).toUpperCase())}</span>`}<span class="rv-tx"><b>${esc(x.nombre)}</b><span>Vi ${x.n}${x.categoria ? " · " + esc(x.categoria) : ""}</span></span><button class="rv-ed" data-rvn="${i}" aria-label="Editar ${esc(x.nombre)}">${icon("edit")}</button><button class="rv-ed rv-no" data-rvi="${i}" aria-label="No volver a mostrar ${esc(x.nombre)}">${icon("close")}</button></div>`; }).join("")}</div>
+        <p class="hint" style="margin:6px 2px 0">Toca ✕ en lo que no quieres contar y no te lo vuelvo a mostrar.</p>
         <button class="btn rv-reg" id="rv-reg"${R.nuevos.some((x) => x.on) ? "" : " disabled"}>${icon("plus")}Registrar ${plural(R.nuevos.filter((x) => x.on).length, "producto")} en ${esc(L.tu)}</button>` : ""}
+      ${R.otras.length ? `<button class="rv-todo" id="rv-otr" aria-expanded="${!!st.otras}"><span class="rv-tx"><b>Otras cosas que vi (${R.otras.length})</b><span>${modo() === "marca" ? "Sin etiqueta ni marca" : "Sobras y recipientes sin etiqueta"}: no las cuento${st.otras ? "" : ` · ${esc(R.otras.slice(0, 3).map((d) => d.nombre).join(", "))}${R.otras.length > 3 ? "…" : ""}`}</span></span>${icon(st.otras ? "close" : "edit")}</button>
+        ${st.otras ? `<div class="rv-lst">${R.otras.map((d) => `<div class="rv-r">${d.mini ? `<img class="rv-th" src="${d.mini}" alt="">` : `<span class="rv-th rv-ini">${esc(d.nombre.charAt(0).toUpperCase())}</span>`}<span class="rv-tx"><b>${esc(d.nombre)}</b><span>Vi ${d.n} · ${esc(d.zona)}</span></span><button class="btn sm rv-cont" data-rvo="${dets.indexOf(d)}">Contar</button></div>`).join("")}</div>
+          <p class="hint" style="margin:6px 2px 0">Toca “Contar” si sí quieres llevar inventario de algo. Lo cambias en Ajustes → Revisar con una foto.</p>` : ""}` : ""}
       <button class="rv-sw" id="rv-act" role="switch" aria-checked="${st.act}"><span class="rv-tx"><b>Actualizar también el inventario</b><span>Pone las cantidades que vi (cuenta como corrección, no como consumo)</span></span><span class="rv-tg${st.act ? " on" : ""}" aria-hidden="true"></span></button>
       ${R.mover.length ? `<button class="rv-sw" id="rv-mov" role="switch" aria-checked="${st.mover}"><span class="rv-tx"><b>Cambiar a ${esc(st.lugar)} ${R.mover.length === 1 ? "el que estaba" : `los ${R.mover.length} que estaban`} en otro lugar</b><span>${esc(R.mover.map((p) => p.nombre).join(", "))}</span></span><span class="rv-tg${st.mover ? " on" : ""}"></span></button>` : ""}
       ${dets.length ? `<button class="rv-todo" id="rv-ver" aria-expanded="${st.ver}"><span class="rv-tx"><b>Todo lo que vi (${dets.length})</b><span>Corrige lo que vi mal: así aprendo para la próxima${a && a.ahora != null ? ` · acierto reciente ${a.ahora} %` : ""}</span></span>${icon(st.ver ? "close" : "edit")}</button>
@@ -404,6 +422,9 @@ Responde solo JSON: {"m":[{"i":0,"id":"...","categoria":"..."}]}`, { modelTier: 
     $$("[data-rvnk]").forEach((b) => (b.onclick = () => { const x = R.nuevos[+b.dataset.rvnk]; x.on = !x.on; render(); }));
     if ($("#rv-mov")) $("#rv-mov").onclick = () => { st.mover = !st.mover; render(); };
     if ($("#rv-reg")) $("#rv-reg").onclick = registrarNuevos;
+    if ($("#rv-otr")) $("#rv-otr").onclick = () => { st.otras = !st.otras; render(); };
+    $$("[data-rvo]").forEach((b) => (b.onclick = () => { const d = dets[+b.dataset.rvo]; d.como = "nuevo"; recalcular(); render(); }));
+    $$("[data-rvi]").forEach((b) => (b.onclick = () => noMostrar(R.nuevos[+b.dataset.rvi])));
     if ($("#rv-ver")) $("#rv-ver").onclick = () => { st.ver = !st.ver; st.abierto = -1; render(); };
     $$("[data-rvt]").forEach((b) => (b.onclick = () => { const i = +b.dataset.rvt; st.abierto = st.abierto === i ? -1 : i; render(); }));
     $$("[data-rvs]").forEach((s) => (s.onchange = () => { const d = dets[+s.dataset.rvs], v2 = s.value; d.toque = true;
@@ -412,6 +433,19 @@ Responde solo JSON: {"m":[{"i":0,"id":"...","categoria":"..."}]}`, { modelTier: 
     $$("[data-rvm]").forEach((b) => (b.onclick = () => { const d = dets[+b.dataset.rvm]; if (d.n > 1) { d.n--; d.toque = true; d.aprox = false; recalcular(); render(); } }));
     $$("[data-rvp]").forEach((b) => (b.onclick = () => { const d = dets[+b.dataset.rvp]; d.n++; d.toque = true; d.aprox = false; recalcular(); render(); }));
     $("#rv-ok").onclick = aplicar;
+  }
+
+  // "No volver a mostrar": se guarda ya en la lista de la casa (con Deshacer)
+  async function noMostrar(x) {
+    if (!x || !st) return;
+    const ds = (st.res.dets || []).filter((d) => !d.id && clave(d.nombre) === clave(x.nombre)), antes = ds.map((d) => d.como);
+    ds.forEach((d) => (d.como = "ignorar"));
+    await leerCasa(); casa.ignorar.push(x.nombre); await guardarCasa();
+    recalcular(); render();
+    toast(`No volveré a mostrar ${x.nombre}`, async () => {
+      const k = clave(x.nombre); casa.ignorar = casa.ignorar.filter((n) => clave(n) !== k); await guardarCasa();
+      if (st && st.res) { ds.forEach((d, j) => (d.como = antes[j])); recalcular(); if (screen === "revisar") render(); }
+    });
   }
 
   /* ---------- Registrar lo nuevo de una vez ---------- */
@@ -476,7 +510,7 @@ Responde solo JSON: {"m":[{"i":0,"id":"...","categoria":"..."}]}`, { modelTier: 
     // Lo que la casa no quiere contar
     for (const d of dets) if (d.como === "ignorar" && d.toque) { casa.ignorar.push(d.nombre); if (d.tapado && d.envase) casa.ignorar.push(d.envase); }
     // Acierto: lo que la persona no tuvo que corregir
-    const total = dets.filter((d) => !(d.como === "ignorar" && !d.toque)).length;
+    const total = dets.filter((d) => !(d.como === "ignorar" && !d.toque) && !oculto(d)).length;
     if (total) casa.historial.push({ f: today(), lugar: st.lugar, total, ok: total - dets.filter((d) => d.toque).length });
     await guardarCasa();
   }
@@ -526,14 +560,17 @@ Responde solo JSON: {"m":[{"i":0,"id":"...","categoria":"..."}]}`, { modelTier: 
     const n = inventory.filter((p) => V(p).desc || V(p).recorte).length, r = inventory.filter((p) => V(p).recorte).length, a = acierto();
     return `<section class="card" id="rv-aj"><span class="aitag">${icon("scan")}Revisar con una foto</span>
       <p class="hint" style="margin:8px 0 0">${n ? `Aprendió cómo se ven ${plural(n, "producto")}${r ? ` (${r} con recorte)` : ""}.` : "Todavía no ha aprendido nada. Aprende cada vez que confirmas una revisión."}${a && a.ahora != null ? ` Acierto reciente: ${a.ahora} %.` : ""}</p>
+      <p class="rv-aj-t"><b>Qué mostrar después de revisar</b></p>
+      <div class="rv-ch col rv-mos" role="radiogroup" aria-label="Qué mostrar">${Object.entries(MOSTRAR).map(([k, [t, d]]) => `<button role="radio" data-rvmo="${k}" aria-checked="${modo() === k}" aria-pressed="${modo() === k}"><b>${t}</b><span>${d}</span></button>`).join("")}</div>
       <button class="rv-sw" id="rv-rec" role="switch" aria-checked="${casa.recortes !== false}"><span class="rv-tx"><b>Guardar recortes de referencia</b><span>Una miniatura de cada producto, solo cuando lo confirmas. Ayuda a distinguir envases parecidos. Para toda la casa.</span></span><span class="rv-tg${casa.recortes !== false ? " on" : ""}" aria-hidden="true"></span></button>
       ${n || (casa.ignorar || []).length ? `<button class="linkbtn danger" id="rv-borra">${icon("trash")}Borrar todo lo aprendido</button>` : ""}</section>`;
   }
   function enlazarAjustes() {
+    $$("[data-rvmo]").forEach((b) => (b.onclick = async () => { casa.mostrar = b.dataset.rvmo; await guardarCasa(); const h = $("#rv-aj"); if (h) { h.outerHTML = ajustesHTML(); enlazarAjustes(); } }));
     if ($("#rv-rec")) $("#rv-rec").onclick = async () => { casa.recortes = casa.recortes === false; await guardarCasa(); const h = $("#rv-aj"); if (h) { h.outerHTML = ajustesHTML(); enlazarAjustes(); } };
     if ($("#rv-borra")) $("#rv-borra").onclick = async () => {
       const b = $("#rv-borra"); if (b.dataset.ok !== "1") { b.dataset.ok = "1"; b.textContent = "Toca otra vez para borrar todo lo aprendido"; return; }
-      try { for (const p of inventory.filter((x) => x.vision)) await saveP({ ...p, vision: {} }); casa = { ...CASA0(), recortes: casa.recortes }; await guardarCasa(); toast("Borré todo lo aprendido"); const h = $("#rv-aj"); if (h) { h.outerHTML = ajustesHTML(); enlazarAjustes(); } } catch (e) { writeErr(e); }
+      try { for (const p of inventory.filter((x) => x.vision)) await saveP({ ...p, vision: {} }); casa = { ...CASA0(), recortes: casa.recortes, mostrar: casa.mostrar }; await guardarCasa(); toast("Borré todo lo aprendido"); const h = $("#rv-aj"); if (h) { h.outerHTML = ajustesHTML(); enlazarAjustes(); } } catch (e) { writeErr(e); }
     };
   }
 
